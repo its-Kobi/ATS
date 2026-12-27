@@ -119,7 +119,7 @@ header select{max-width:190px}
 <button id="cont"><b>Continue last scene</b><small>Jump back into your latest project</small></button>
 <button id="sopen"><b>Open project file…</b><small>.ats or .json scene</small></button>
 <div class="sp-tips" aria-hidden="true"><div><span>Undo</span><span><kbd>Ctrl</kbd> <kbd>Z</kbd></span></div><div><span>Redo</span><span><kbd>Ctrl</kbd> <kbd>Y</kbd></span></div><div><span>Orbit / pan</span><span><kbd>Drag</kbd> <kbd>Right-drag</kbd></span></div><div><span>Play mode</span><span><kbd>V</kbd></span></div></div>
-<div class="sp-foot">Saves to this browser</div></div>
+<div class="sp-foot">Real Minecraft textures included · saves in this browser</div></div>
 <div class="sp-main"><div class="sp-hero"><canvas id="hero" width="480" height="190" aria-hidden="true"></canvas></div>
 <div class="sp-body"><div class="sp-title">New project</div>
 <input type="text" id="pname2" placeholder="Name your project" aria-label="Project name">
@@ -581,6 +581,30 @@ jarFile=file;$("btex").parentElement.hidden=true;for(const k in TEX)if(k.startsW
 await loadItems(z);const skins={};for(const f of z.file(/textures\/entity\/player\/(wide|slim)\/\w+\.png$/))skins[f.name.split('/').slice(-2).join(' ').slice(0,-4)]=f;
 const list=$('jskin');list.replaceChildren(new Option('Skins from client.jar',''),...Object.keys(skins).map(k=>new Option(k,k)));list.hidden=false;const st=skins['wide steve'];if(st)useSteve(await createImageBitmap(await st.async('blob')));
 list.onchange=async()=>{const n=sel,f=skins[list.value];if(n&&f)setSkin(await createImageBitmap(await f.async('blob')),n)};say(Object.keys(MODELS).length+' blocks loaded.')}catch(e){console.error(e);say('Could not read that jar. Pick versions/<version>/<version>.jar from your .minecraft folder.')}};
+/* bundled texture pack — real textures without client.jar */
+const PACK_URL='packs/texture-pack-classique-26.4-and-below.zip';let bundledFile=null;
+const PACK_BLOCKS={dirt:'dirt',stone:'stone',planks:'oak_planks',log:'oak_log',leaves:'oak_leaves',sand:'sand',snow:'snow',brick:'bricks',glow:'glowstone',cobblestone:'cobblestone',gravel:'gravel',obsidian:'obsidian',bedrock:'bedrock',netherrack:'netherrack',end_stone:'end_stone',gold_block:'gold_block',diamond_block:'diamond_block',iron_block:'iron_block',emerald_block:'emerald_block',red_wool:'red_wool',blue_wool:'blue_wool',green_wool:'green_wool',yellow_wool:'yellow_wool',white_wool:'white_wool',black_wool:'black_wool',ice:'ice',coal_ore:'coal_ore',iron_ore:'iron_ore',gold_ore:'gold_ore',diamond_ore:'diamond_ore'};
+async function bakePack(z){
+ for(const k in MODELS)if(!MODELS[k].custom)delete MODELS[k];
+ const tx=async n=>{const p='assets/minecraft/textures/block/'+n+'.png';if(!TEX[p]){const f=z.files[p];if(!f)return null;const img=await createImageBitmap(await f.async('blob'));if(!TEX[p])texEntry(p,img)}return p};
+ for(const k in PACK_BLOCKS){const t=await tx(PACK_BLOCKS[k]);if(!t)continue;const faces={},tint=/leaves/.test(k)?tintFor(k):null;for(const f in DIR)faces[f]={tex:t,cullface:f,tintindex:tint?0:null};const q=[];cuboid(q,[0,0,0],[16,16,16],faces,null,{},tint);MODELS[ALIAS[k]||k]={quads:q,full:true,solid:!/leaves|ice/.test(k),light:k=='glow'}}
+ const top=await tx('grass_block_top'),sd=await tx('grass_block_side'),dt=await tx('dirt');
+ if(top||sd||dt){const faces={};for(const f in DIR)faces[f]=f=='up'?{tex:top||dt,tintindex:top?0:null,cullface:f}:f=='down'?{tex:dt||sd,cullface:f}:{tex:sd||dt,cullface:f};const q=[];cuboid(q,[0,0,0],[16,16,16],faces,null,{},tintFor('grass'));MODELS[ALIAS.grass]={quads:q,full:true,solid:true,light:false}}
+ for(const[name,path,tint]of[['water','water_still','#3f76e4'],['lava','lava_still',null]]){const t=await tx(path);if(!t)continue;const q=[],faces={};for(const f in DIR)faces[f]={tex:t,tintindex:tint?0:null,cullface:f};cuboid(q,[0,0,0],[16,name=='water'?14:15,16],faces,null,{},tint);MODELS[name]={quads:q,full:false,solid:false,fluid:true,light:name=='lava'};if(name=='water'){const m=TEX[t].m;m.transparent=true;m.opacity=.75;m.alphaTest=.01}}
+ const cp='assets/minecraft/textures/entity/chest/normal.png';if(!TEX[cp]&&z.files[cp])texEntry(cp,await createImageBitmap(await z.files[cp].async('blob')));if(TEX[cp])MODELS.chest={chest:cp,quads:[],full:false,solid:false};
+ return Object.keys(MODELS).filter(k=>!MODELS[k].custom).length
+}
+const loadBundled=async file=>{if(!file)return false;say('Loading textures…');try{
+ const z=await JSZip.loadAsync(file);for(const p of packs){const r=await JSZip.loadAsync(p);for(const[name,e]of Object.entries(r.files)){const i=name.indexOf('assets/');if(i<0||e.dir)continue;const n=name.slice(i);e.name=n;z.files[n]=e}}
+ for(const k in TEX)if(k.startsWith('assets/'))delete TEX[k];for(const k in BUILTIN)delete BUILTIN[k];
+ const n=await bakePack(z);if(!n)throw 0;
+ bundledFile=file;$("btex").parentElement.hidden=true;palette();mark();rebuild();
+ await loadItems(z);
+ const skins={};for(const f of z.file(/textures\/entity\/player\/(wide|slim)\/\w+\.png$/))skins[f.name.split('/').slice(-2).join(' ').slice(0,-4)]=f;
+ const list=$('jskin');list.replaceChildren(new Option('Skins from texture pack',''),...Object.keys(skins).map(k=>new Option(k,k)));list.hidden=false;const st=skins['wide steve'];if(st)useSteve(await createImageBitmap(await st.async('blob')));
+ list.onchange=async()=>{const nn=sel,f=skins[list.value];if(nn&&f)setSkin(await createImageBitmap(await f.async('blob')),nn)};
+ say(n+' real blocks loaded.');return true
+}catch(e){console.error(e);say('Could not read the bundled textures.');return false}};
 async function addCustom(c){const key='custom/'+c.name,i=await loadImg(c.url);texEntry(key,i);const q=[],faces={};for(const f in DIR)faces[f]={tex:key,cullface:f};cuboid(q,[0,0,0],[16,16,16],faces,null,{});MODELS['custom:'+c.name]={quads:q,full:true,solid:!TEX[key].holes,custom:true}}
 /* shader pack */
 let pack=null,rt,post;const quad=new THREE.Scene(),qcam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
@@ -797,11 +821,12 @@ addEventListener('pagehide',autoSave);document.addEventListener('visibilitychang
 async function remember(){try{db=await new Promise((ok,no)=>{const r=indexedDB.open('absalute',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=no});navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
 const get=k=>idb('readonly',o=>o.get(k));try{packs=await get('rps')||[];customs=await get('customs')||[];for(const c of customs)await addCustom(c);palette()}catch(x){}
 for(const[k,load]of[['jar',loadJar],['pack',loadPack],['sky',setSky]])try{const v=await get(k);if(v)await load(v)}catch(x){say('Could not restore the saved '+k+'.')}
+if(!jarFile)try{const r=await fetch(PACK_URL);if(r.ok)await loadBundled(await r.blob())}catch(x){}
 const d=await get('scene');if(d)try{await loadScene(d);await keep('backup',d)}catch(x){await keep('broken',d);const b=await get('backup');if(b)await loadScene(b);say('Restored the backup scene.')}}catch(x){say('Some saved data could not be restored.')}
 busy=false;commit();setInterval(commit,2000);if(!$('splash').hidden)splash()}
 $('frame').oninput=setFrame;$('lid').oninput=rebuild;
-$('rpack').onchange=async e=>{const add=[...e.target.files];e.target.value='';if(!jarFile)return say('Import client.jar first, then the resource pack.');packs.push(...add);await loadJar(jarFile);keep('rps',packs)};
-$('rclear').onclick=async()=>{packs=[];if(db)await idb('readwrite',o=>o.delete('rps'));if(jarFile)await loadJar(jarFile);say('Resource packs removed.')};
+$('rpack').onchange=async e=>{const add=[...e.target.files];e.target.value='';if(!jarFile&&!bundledFile)return say('Import client.jar first, then the resource pack.');packs.push(...add);if(jarFile)await loadJar(jarFile);else await loadBundled(bundledFile);keep('rps',packs)};
+$('rclear').onclick=async()=>{packs=[];if(db)await idb('readwrite',o=>o.delete('rps'));if(jarFile)await loadJar(jarFile);else if(bundledFile)await loadBundled(bundledFile);say('Resource packs removed.')};
 $('cblock').onchange=async e=>{const files=[...e.target.files];e.target.value='';for(const f of files){const c={name:f.name.replace(/\.png$/i,'').toLowerCase().replace(/\W+/g,'_'),url:await dataURL(f)};await addCustom(c);customs=customs.filter(o=>o.name!=c.name).concat(c)}palette();rebuild();keep('customs',customs);say('Custom block added.')};
 palette();
 setPost();makeWorld(true);shade();addNPC(0,0,0);{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{if(!STEVE)useSteve(i)};i.src='https://mc-heads.net/skin/MHF_Steve'}chrome();polish();remember();frame();
