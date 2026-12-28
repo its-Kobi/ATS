@@ -6,7 +6,8 @@ A browser-based Minecraft thumbnail maker. Pose blocky NPCs, shape an endless vo
 
 ## Features
 
-- **Texture packs** — real Minecraft textures are bundled and load automatically; no `client.jar` needed. Import `client.jar` for the full block/item set, or drop resource packs on top
+- **Texture packs** — real Minecraft textures are bundled and load automatically; no `client.jar` needed. 967 placeable blocks with their real shapes — full cubes, slabs, stairs, fences, gates, walls, panes, doors, trapdoors, beds, signs, shelves, torches, candles, lanterns, chains, rods, campfires, buttons, flowers/crops and fluids — plus 54 animated textures (water, lava, fire, portal, sculk, command blocks, lanterns, …) that actually play. Import `client.jar` for the full block/item set, or drop resource packs on top
+- **Splash screen** — solid dark editor palette with a Continue button, recent projects, and Flat world / Terrain quick-start cards
 - **Voxel world** — essentially unlimited: terrain is generated on demand around the camera in 16×16 chunks and streamed as you move. Only visible faces are meshed (neighbours hidden, ambient occlusion), and Three.js frustum culling plus chunk unloading keeps only what you can see on the GPU. Flat or hilly generator, or build from scratch
 - **Import a Minecraft world** — *World → Import world (.zip)* takes a Java Edition save (the folder with `level.dat` and `region/*.mca`, zipped) and loads the 5×5 chunks around your spawn, keeping the visible shell of each column (top layers plus everything down to the neighbouring terrain). Vanilla block names are mapped onto the studio's blocks; works offline with any 1.13+ world (1.18+ section format and the older packed format). Only the spawn area is read — the rest of the map stays in the zip
 - **NPCs** — Minecraft-style player models with skins, slim/classic arms, poses, gear and imported glTF hats/models
@@ -21,9 +22,9 @@ Open `index.html` in a modern browser (Chrome, Edge, Firefox). Three.js and JSZi
 
 ## Bundled textures
 
-`packs/texture-pack-classique-26.4-and-below.zip` — "Classic Texture Pack for Minecraft 26.4 and all versions below (Textures only)" by truyty, as provided in `pack.mcmeta`. It supplies real block, item and player-skin textures out of the box: 34 blocks, 836 item textures and the classic player skins (wide/slim). Importing a `client.jar` replaces it with the full vanilla block set.
+`packs/texture-pack-classique-26.4-and-below.zip` — "Classic Texture Pack for Minecraft 26.4 and all versions below (Textures only)" by truyty, as provided in `pack.mcmeta`. It supplies real block, item and player-skin textures out of the box: the block catalogue (967 blocks, 1,087 textures including all animated strips), 836 item textures and the classic player skins (wide/slim). Importing a `client.jar` replaces it with the jar's block set.
 
-Startup only downloads `packs/core.zip` (about 41 KB: the 34 block textures, chest normal, elytra and the player skins), so the editor is ready quickly. The full 3 MB pack is then fetched in the background just for the 836 item textures. Both are cached in Cache Storage (`ats-packs-v1`), so repeat visits load the editor from disk with no pack download. Resource packs you add are layered on top of the bundled one.
+Startup only downloads `packs/core.zip` (about 637 KB: every block texture and animation metadata, chest normal, elytra and the player skins), so the editor is ready quickly. The full 3 MB pack is then fetched in the background just for the 836 item textures. Both are cached in Cache Storage (`ats-packs-v2`), so repeat visits load the editor from disk with no pack download. Resource packs you add are layered on top of the bundled one.
 
 ## Notes
 
